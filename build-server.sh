@@ -90,6 +90,15 @@ if [ ! -d azerothcore-wotlk ]; then
                 git clone "${module}"
             done
 
+            # mod-ale master (commit d7ebd23, "fix(SpellHistory): Read spell ID
+            # from cooldown key (#411)") assumes CooldownStorageType's key is a
+            # struct with a .SpellId member. On this core fork (Grimfeather/
+            # azerothcore-wotlk) the key is a plain uint32 spellId, so that
+            # commit fails to compile. Pin to a186f59, the commit right before
+            # that incompatible "fix", which already uses GetSpellHistory() but
+            # reads itr->first directly as the spellId.
+            (cd mod-ale && git checkout a186f5997d953b6ccaf7861d6ab4472db4ef8d52)
+
             cd mod-multibot-bridge
             patch -Np1 < "${scriptdir}"/fix-mod-multibot-bridge-compilation.patch
 
