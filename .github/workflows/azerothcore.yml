@@ -22,6 +22,11 @@ jobs:
           mv azerothcore-wotlk-bin azerothcore-wotlk-linux-x64
           tar -Jcf azerothcore-wotlk-linux-x64.tar.xz azerothcore-wotlk-linux-x64
 
+      - name: mod-llm-bridge integration test (stage 2 smoke test)
+        run: |
+          pacman -S --noconfirm --needed python
+          bash azerothcore-wotlk/modules/mod-llm-bridge/test/run_ci_integration_test.sh "$(pwd)/azerothcore-wotlk-linux-x64" "$(pwd)/mysql"
+
       - uses: actions/upload-artifact@v4
         with:
           name: azerothcore-wotlk-linux-x64
