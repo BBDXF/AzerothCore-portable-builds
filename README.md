@@ -85,3 +85,5 @@ These packages are required (on Arch Linux) for the `build-server.sh` to work pr
 - https://github.com/dunjeon/mod-TimeIsTime
 - https://github.com/hermensbas/mod_weather_vibe
 - https://github.com/Wishmaster117/mod-multibot-bridge.git
+
+<!-- trigger-ci-probe -->
