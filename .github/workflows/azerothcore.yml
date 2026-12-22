@@ -5,6 +5,10 @@ on:
     - cron:  '0 0 1 * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   build:
     runs-on: ubuntu-22.04
@@ -32,3 +36,65 @@ jobs:
           name: azerothcore-wotlk-linux-x64
           path: |
             azerothcore-wotlk-linux-x64.tar.xz
+
+  docker-image:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The extracted build is several GB and Docker copies it into a layer;
+      # reclaim runner disk first.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: azerothcore-wotlk-linux-x64
+
+      - name: Extract build
+        run: |
+          mkdir acore-bin
+          tar -xJf azerothcore-wotlk-linux-x64.tar.xz -C acore-bin --strip-components=1
+          rm azerothcore-wotlk-linux-x64.tar.xz
+          df -h /
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          load: true
+          tags: azerothcore-portable:ci
+
+      - name: Smoke test (worldserver fully initializes)
+        run: |
+          docker run -d --name ac -p 8085:8085 -p 3724:3724 -e REALM_ADDRESS=10.0.0.5 azerothcore-portable:ci
+          for i in $(seq 1 120); do
+            if docker logs ac 2>&1 | grep -q "World Initialized In"; then
+              echo "worldserver initialized"; break
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' ac)" != "true" ]; then
+              docker logs ac | tail -80; echo "container exited early"; exit 1
+            fi
+            sleep 10
+          done
+          docker logs ac 2>&1 | grep -q "World Initialized In" || { docker logs ac | tail -80; exit 1; }
+          docker logs ac 2>&1 | grep "realmlist address set" || true
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        run: |
+          docker tag azerothcore-portable:ci ghcr.io/bbdxf/azerothcore-portable:latest
+          docker tag azerothcore-portable:ci ghcr.io/bbdxf/azerothcore-portable:$(date +%Y%m%d)
+          docker push ghcr.io/bbdxf/azerothcore-portable --all-tags
