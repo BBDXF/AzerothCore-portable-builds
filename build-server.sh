@@ -104,11 +104,6 @@ if [ ! -d azerothcore-wotlk ]; then
             # does not give playerbots' preset chat replies (an external LLM answers).
             (cd mod-playerbots && patch -Np1 < "${scriptdir}"/playerbots-llm-nochat.patch) || exit 1
 
-            # wow-llm-ac-bot: Chinese random-bot name pool (replaces the stock English/
-            # fantasy list) and a patch that prefixes the class ("战士清风问剑").
-            (cd mod-playerbots && patch -Np1 < "${scriptdir}"/playerbots-cn-name-prefix.patch) || exit 1
-            cp "${scriptdir}"/playerbots_names_cn.sql mod-playerbots/data/sql/characters/base/0000_playerbots_names.sql || exit 1
-
             cd mod-multibot-bridge
             patch -Np1 < "${scriptdir}"/fix-mod-multibot-bridge-compilation.patch
 
