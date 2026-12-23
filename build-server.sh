@@ -100,6 +100,10 @@ if [ ! -d azerothcore-wotlk ]; then
             # reads itr->first directly as the spellId.
             (cd mod-ale && git checkout a186f5997d953b6ccaf7861d6ab4472db4ef8d52)
 
+            # wow-llm-ac-bot: adds the marker strategy "llm-nochat". A bot that has it
+            # does not give playerbots' preset chat replies (an external LLM answers).
+            (cd mod-playerbots && patch -Np1 < "${scriptdir}"/playerbots-llm-nochat.patch) || exit 1
+
             cd mod-multibot-bridge
             patch -Np1 < "${scriptdir}"/fix-mod-multibot-bridge-compilation.patch
 

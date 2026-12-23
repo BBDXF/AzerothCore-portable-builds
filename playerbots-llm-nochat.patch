@@ -1,0 +1,71 @@
+diff --git a/src/Ai/Base/Strategy/LlmNoChatStrategy.h b/src/Ai/Base/Strategy/LlmNoChatStrategy.h
+new file mode 100644
+index 0000000..f8bc6d3
+--- /dev/null
++++ b/src/Ai/Base/Strategy/LlmNoChatStrategy.h
+@@ -0,0 +1,22 @@
++/*
++ * wow-llm-ac-bot: marker strategy. A bot with "llm-nochat" in its non-combat strategies does not give
++ * playerbots' built-in preset chat replies (see the SMSG_MESSAGECHAT handler in PlayerbotAI.cpp); an
++ * external LLM answers instead. It has no triggers or actions of its own.
++ */
++
++#ifndef PLAYERBOTS_LLMNOCHATSTRATEGY_H
++#define PLAYERBOTS_LLMNOCHATSTRATEGY_H
++
++#include "Strategy.h"
++
++class PlayerbotAI;
++
++class LlmNoChatStrategy : public Strategy
++{
++public:
++    LlmNoChatStrategy(PlayerbotAI* botAI) : Strategy(botAI) {}
++
++    std::string const getName() override { return "llm-nochat"; }
++};
++
++#endif
+diff --git a/src/Ai/Base/StrategyContext.h b/src/Ai/Base/StrategyContext.h
+index 1bf5077..130fff5 100644
+--- a/src/Ai/Base/StrategyContext.h
++++ b/src/Ai/Base/StrategyContext.h
+@@ -52,6 +52,7 @@
+ #include "TellTargetStrategy.h"
+ #include "ThreatStrategy.h"
+ #include "TravelStrategy.h"
++#include "LlmNoChatStrategy.h"
+ #include "UseFoodStrategy.h"
+ #include "UsePotionsStrategy.h"
+ #include "WaitForAttackStrategy.h"
+@@ -71,6 +72,7 @@ public:
+         creators["save mana"] = &StrategyContext::auto_save_mana;
+         creators["food"] = &StrategyContext::food;
+         creators["chat"] = &StrategyContext::chat;
++        creators["llm-nochat"] = &StrategyContext::llm_nochat;
+         creators["default"] = &StrategyContext::world_packet;
+         creators["ready check"] = &StrategyContext::ready_check;
+         creators["force rebuff"] = &StrategyContext::force_rebuff;
+@@ -160,6 +162,7 @@ private:
+     static Strategy* auto_save_mana(PlayerbotAI* botAI) { return new HealerAutoSaveManaStrategy(botAI); }
+     static Strategy* food(PlayerbotAI* botAI) { return new UseFoodStrategy(botAI); }
+     static Strategy* chat(PlayerbotAI* botAI) { return new ChatCommandHandlerStrategy(botAI); }
++    static Strategy* llm_nochat(PlayerbotAI* botAI) { return new LlmNoChatStrategy(botAI); }
+     static Strategy* world_packet(PlayerbotAI* botAI) { return new WorldPacketHandlerStrategy(botAI); }
+     static Strategy* ready_check(PlayerbotAI* botAI) { return new ReadyCheckStrategy(botAI); }
+     static Strategy* force_rebuff(PlayerbotAI* botAI) { return new ForceRebuffStrategy(botAI); }
+diff --git a/src/Bot/PlayerbotAI.cpp b/src/Bot/PlayerbotAI.cpp
+index e33cb36..7f40c67 100644
+--- a/src/Bot/PlayerbotAI.cpp
++++ b/src/Bot/PlayerbotAI.cpp
+@@ -1282,6 +1282,10 @@ void PlayerbotAI::HandleBotOutgoingPacket(WorldPacket const& packet)
+             if (!sPlayerbotAIConfig.RandomBotTalk)
+                 return;
+ 
++            // an external LLM answers for this bot (strategy set by wow-llm-ac-bot)
++            if (HasStrategy("llm-nochat", BOT_STATE_NON_COMBAT))
++                return;
++
+             if (!AllowActivity())
+                 return;
+ 
